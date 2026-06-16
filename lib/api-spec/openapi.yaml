@@ -1,0 +1,4326 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Spanish learning app API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: words
+    description: Vocabulary word operations
+  - name: grammar
+    description: Grammar topic operations
+  - name: exercises
+    description: Exercise operations
+  - name: students
+    description: Student operations
+  - name: progress
+    description: Progress tracking operations
+  - name: stats
+    description: Statistics and analytics
+  - name: assignments
+    description: Weekly assignment and gradebook operations
+  - name: audio
+    description: Text-to-speech audio generation
+  - name: a2
+    description: DELE A2 app operations
+  - name: speaking
+    description: Speaking task operations
+  - name: listening
+    description: Listening exercise operations
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/verify:
+    post:
+      operationId: verifyClassCode
+      tags: [auth]
+      summary: Verify class access code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClassCodeInput"
+      responses:
+        "200":
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResult"
+
+  /auth/class-code:
+    put:
+      operationId: updateClassCode
+      tags: [auth]
+      summary: Update the class access code (instructor only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClassCodeUpdateInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResult"
+
+  /curriculum:
+    get:
+      operationId: listCurriculumUnits
+      tags: [curriculum]
+      summary: List all curriculum units ordered by unit number
+      responses:
+        "200":
+          description: List of curriculum units
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CurriculumUnit"
+    post:
+      operationId: createCurriculumUnit
+      tags: [curriculum]
+      summary: Create a curriculum unit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CurriculumUnitInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurriculumUnit"
+
+  /curriculum/current:
+    get:
+      operationId: getCurrentCurriculumUnit
+      tags: [curriculum]
+      summary: Get the currently active curriculum unit based on today's date
+      responses:
+        "200":
+          description: Current unit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurriculumUnit"
+
+  /curriculum/seed:
+    post:
+      operationId: seedCurriculum
+      tags: [curriculum]
+      summary: Seed curriculum units from defaults if the table is empty
+      responses:
+        "200":
+          description: Seed result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  seeded:
+                    type: boolean
+                  count:
+                    type: integer
+                required: [seeded, count]
+
+  /curriculum/{id}:
+    get:
+      operationId: getCurriculumUnit
+      tags: [curriculum]
+      summary: Get a curriculum unit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Curriculum unit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurriculumUnit"
+    patch:
+      operationId: updateCurriculumUnit
+      tags: [curriculum]
+      summary: Update a curriculum unit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CurriculumUnitUpdate"
+      responses:
+        "200":
+          description: Updated unit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurriculumUnit"
+    delete:
+      operationId: deleteCurriculumUnit
+      tags: [curriculum]
+      summary: Delete a curriculum unit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /words:
+    get:
+      operationId: listWords
+      tags: [words]
+      summary: List vocabulary words
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: difficulty
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of words
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Word"
+    post:
+      operationId: createWord
+      tags: [words]
+      summary: Create a vocabulary word
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WordInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Word"
+
+  /words/review:
+    get:
+      operationId: getReviewWords
+      tags: [words]
+      summary: Get words for review session
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Words for review
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Word"
+
+  /words/{id}:
+    patch:
+      operationId: updateWord
+      tags: [words]
+      summary: Update a vocabulary word
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WordUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Word"
+    delete:
+      operationId: deleteWord
+      tags: [words]
+      summary: Delete a vocabulary word
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /grammar-topics:
+    get:
+      operationId: listGrammarTopics
+      tags: [grammar]
+      summary: List grammar topics
+      responses:
+        "200":
+          description: List of grammar topics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GrammarTopic"
+    post:
+      operationId: createGrammarTopic
+      tags: [grammar]
+      summary: Create a grammar topic
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrammarTopicInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrammarTopic"
+
+  /grammar-topics/{id}:
+    get:
+      operationId: getGrammarTopic
+      tags: [grammar]
+      summary: Get a grammar topic
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Grammar topic
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrammarTopic"
+    patch:
+      operationId: updateGrammarTopic
+      tags: [grammar]
+      summary: Update a grammar topic
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrammarTopicUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrammarTopic"
+    delete:
+      operationId: deleteGrammarTopic
+      tags: [grammar]
+      summary: Delete a grammar topic
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /exercises:
+    get:
+      operationId: listExercises
+      tags: [exercises]
+      summary: List exercises
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+        - name: wordId
+          in: query
+          schema:
+            type: integer
+        - name: grammarTopicId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of exercises
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Exercise"
+    post:
+      operationId: createExercise
+      tags: [exercises]
+      summary: Create an exercise
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExerciseInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exercise"
+
+  /exercises/{id}:
+    patch:
+      operationId: updateExercise
+      tags: [exercises]
+      summary: Update an exercise
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExerciseUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exercise"
+    delete:
+      operationId: deleteExercise
+      tags: [exercises]
+      summary: Delete an exercise
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /students:
+    get:
+      operationId: listStudents
+      tags: [students]
+      summary: List all students
+      responses:
+        "200":
+          description: List of students
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Student"
+    post:
+      operationId: createStudent
+      tags: [students]
+      summary: Register a student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+
+  /students/lookup:
+    post:
+      operationId: lookupStudent
+      tags: [students]
+      summary: Find or create an A1 student by name and student number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentLookupInput"
+      responses:
+        "200":
+          description: Found or created student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+
+  /students/summary:
+    get:
+      operationId: listStudentsSummary
+      tags: [students]
+      summary: List A1 students with aggregated activity stats
+      responses:
+        "200":
+          description: Students with stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudentSummary"
+
+  /students/duplicates:
+    get:
+      operationId: listStudentDuplicates
+      tags: [students]
+      summary: Find A1 student accounts with the same studentNumber
+      responses:
+        "200":
+          description: Groups of duplicate students
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudentDuplicateGroup"
+
+  /students/{id}/merge:
+    post:
+      operationId: mergeStudent
+      tags: [students]
+      summary: Merge a student account into another, reassigning all data to the target
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MergeStudentInput"
+      responses:
+        "200":
+          description: Target student after merge
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+
+  /students/{id}:
+    get:
+      operationId: getStudent
+      tags: [students]
+      summary: Get a student
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+    patch:
+      operationId: updateStudent
+      tags: [students]
+      summary: Update a student
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+    delete:
+      operationId: deleteStudent
+      tags: [students]
+      summary: Delete a student
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /progress:
+    get:
+      operationId: listProgress
+      tags: [progress]
+      summary: List progress records
+      parameters:
+        - name: studentId
+          in: query
+          schema:
+            type: integer
+        - name: wordId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of progress records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Progress"
+    post:
+      operationId: recordProgress
+      tags: [progress]
+      summary: Record a student's progress
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProgressInput"
+      responses:
+        "201":
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Progress"
+
+  /quiz-results:
+    get:
+      operationId: listQuizResults
+      tags: [progress]
+      summary: List quiz results
+      parameters:
+        - name: studentId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of quiz results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuizResult"
+    post:
+      operationId: submitQuizResult
+      tags: [progress]
+      summary: Submit a quiz result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuizResultInput"
+      responses:
+        "201":
+          description: Submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizResult"
+
+  /quiz-results/{id}:
+    get:
+      operationId: getQuizResult
+      tags: [progress]
+      summary: Get a quiz result with per-question answer details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Quiz result with answer details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizResultDetail"
+        "404":
+          description: Not found
+
+  /word-test/progress:
+    get:
+      operationId: getWordTestProgress
+      tags: [wordTest]
+      summary: Get word test progress for a student
+      parameters:
+        - name: studentId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WordTestProgress"
+
+  /word-test/master/{wordId}:
+    post:
+      operationId: masterWord
+      tags: [wordTest]
+      summary: Mark a word as mastered
+      parameters:
+        - name: wordId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WordTestMasterInput"
+      responses:
+        "200":
+          description: Mastery recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WordTestProgress"
+
+  /word-test/submit:
+    post:
+      operationId: submitWordTest
+      tags: [wordTest]
+      summary: Submit completed word test
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WordTestSubmitInput"
+      responses:
+        "201":
+          description: Submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WordTestSubmission"
+
+  /word-test/group-progress:
+    get:
+      operationId: getWordGroupProgress
+      tags: [wordTest]
+      summary: Get A1 word group progress for a student
+      parameters:
+        - name: studentId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Group progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WordGroupProgress"
+
+  /word-test/submit-group:
+    post:
+      operationId: submitWordGroup
+      tags: [wordTest]
+      summary: Submit a completed A1 word group
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WordGroupSubmitInput"
+      responses:
+        "201":
+          description: Submission recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WordGroupSubmission"
+
+  /word-test/submissions:
+    get:
+      operationId: listWordTestSubmissions
+      tags: [wordTest]
+      summary: List all word test submissions (instructor)
+      parameters:
+        - name: studentId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Submissions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WordTestSubmission"
+
+  /stats/class:
+    get:
+      operationId: getClassStats
+      tags: [stats]
+      summary: Get class-wide statistics
+      responses:
+        "200":
+          description: Class statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClassStats"
+
+  /stats/vocabulary:
+    get:
+      operationId: getVocabularyStats
+      tags: [stats]
+      summary: Get vocabulary statistics
+      responses:
+        "200":
+          description: Vocabulary statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VocabularyStats"
+
+  /stats/students/{id}:
+    get:
+      operationId: getStudentStats
+      tags: [stats]
+      summary: Get individual student statistics
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Student statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentStats"
+
+  /assignments:
+    get:
+      operationId: listAssignments
+      tags: [assignments]
+      summary: List assignments
+      parameters:
+        - name: published
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of assignments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Assignment"
+    post:
+      operationId: createAssignment
+      tags: [assignments]
+      summary: Create an assignment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+
+  /assignments/{id}:
+    get:
+      operationId: getAssignment
+      tags: [assignments]
+      summary: Get an assignment with its exercises
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Assignment with exercises
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignmentDetail"
+    patch:
+      operationId: updateAssignment
+      tags: [assignments]
+      summary: Update an assignment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+    delete:
+      operationId: deleteAssignment
+      tags: [assignments]
+      summary: Delete an assignment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /assignment-results:
+    get:
+      operationId: listAssignmentResults
+      tags: [assignments]
+      summary: List assignment results
+      parameters:
+        - name: studentId
+          in: query
+          schema:
+            type: integer
+        - name: assignmentId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of assignment results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AssignmentResult"
+    post:
+      operationId: submitAssignmentResult
+      tags: [assignments]
+      summary: Submit an assignment result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentResultInput"
+      responses:
+        "201":
+          description: Submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignmentResult"
+
+  /grade-book:
+    get:
+      operationId: getGradeBook
+      tags: [assignments]
+      summary: Get the full gradebook for all students and assignments
+      responses:
+        "200":
+          description: Gradebook
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GradeBook"
+
+  /writing-prompts:
+    get:
+      operationId: listWritingPrompts
+      tags: [writing]
+      summary: List writing prompts
+      parameters:
+        - name: published
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of writing prompts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WritingPrompt"
+    post:
+      operationId: createWritingPrompt
+      tags: [writing]
+      summary: Create a writing prompt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WritingPromptInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WritingPrompt"
+
+  /writing-prompts/{id}:
+    get:
+      operationId: getWritingPrompt
+      tags: [writing]
+      summary: Get a writing prompt by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Writing prompt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WritingPrompt"
+    patch:
+      operationId: updateWritingPrompt
+      tags: [writing]
+      summary: Update a writing prompt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WritingPromptUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WritingPrompt"
+    delete:
+      operationId: deleteWritingPrompt
+      tags: [writing]
+      summary: Delete a writing prompt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /writing-submissions:
+    get:
+      operationId: listWritingSubmissions
+      tags: [writing]
+      summary: List writing submissions
+      parameters:
+        - name: studentId
+          in: query
+          schema:
+            type: integer
+        - name: promptId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of writing submissions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WritingSubmission"
+    post:
+      operationId: submitWriting
+      tags: [writing]
+      summary: Submit a writing response
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WritingSubmissionInput"
+      responses:
+        "201":
+          description: Submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WritingSubmission"
+
+  /writing-submissions/{id}:
+    patch:
+      operationId: gradeWritingSubmission
+      tags: [writing]
+      summary: Grade a writing submission (instructor)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WritingSubmissionGrade"
+      responses:
+        "200":
+          description: Graded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WritingSubmission"
+
+  /writing-submissions/{id}/ai-grade:
+    post:
+      operationId: aiGradeWritingSubmission
+      tags: [writing]
+      summary: Auto-grade a writing submission using AI
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: AI graded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WritingSubmission"
+
+  /audio/tts:
+    post:
+      operationId: generateTts
+      tags: [audio]
+      summary: Generate speech audio from text (TTS)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TtsInput"
+      responses:
+        "200":
+          description: MP3 audio binary
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TtsError"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TtsError"
+
+  /a2/auth/verify:
+    post:
+      operationId: verifyA2ClassCode
+      tags: [a2]
+      summary: Verify A2 class access code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClassCodeInput"
+      responses:
+        "200":
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResult"
+
+  /a2/grammar:
+    get:
+      operationId: listA2GrammarTopics
+      tags: [a2]
+      summary: List A2 grammar topics
+      responses:
+        "200":
+          description: List of A2 grammar topics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GrammarTopic"
+    post:
+      operationId: createA2GrammarTopic
+      tags: [a2]
+      summary: Create an A2 grammar topic
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrammarTopicInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrammarTopic"
+
+  /a2/grammar/{id}:
+    get:
+      operationId: getA2GrammarTopic
+      tags: [a2]
+      summary: Get an A2 grammar topic
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Grammar topic
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrammarTopic"
+    patch:
+      operationId: updateA2GrammarTopic
+      tags: [a2]
+      summary: Update an A2 grammar topic
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrammarTopicUpdate"
+      responses:
+        "200":
+          description: Updated grammar topic
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrammarTopic"
+    delete:
+      operationId: deleteA2GrammarTopic
+      tags: [a2]
+      summary: Delete an A2 grammar topic
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /a2/word-test/group-progress:
+    get:
+      operationId: getA2WordGroupProgress
+      tags: [a2]
+      summary: Get A2 word group progress for a student
+      parameters:
+        - name: studentId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Group progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/A2WordGroupProgress"
+
+  /a2/word-test/submit-group:
+    post:
+      operationId: submitA2WordGroup
+      tags: [a2]
+      summary: Submit a completed word group
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/A2WordGroupSubmitInput"
+      responses:
+        "201":
+          description: Submission recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/A2WordGroupSubmission"
+
+  /a2/words:
+    get:
+      operationId: listA2Words
+      tags: [a2]
+      summary: List A2 vocabulary words
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of A2 words
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Word"
+    post:
+      operationId: createA2Word
+      tags: [a2]
+      summary: Create an A2 vocabulary word
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WordInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Word"
+
+  /a2/words/{id}:
+    patch:
+      operationId: updateA2Word
+      tags: [a2]
+      summary: Update an A2 vocabulary word
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WordUpdate"
+      responses:
+        "200":
+          description: Updated word
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Word"
+    delete:
+      operationId: deleteA2Word
+      tags: [a2]
+      summary: Delete an A2 vocabulary word
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /a2/exercises:
+    get:
+      operationId: listA2Exercises
+      tags: [a2]
+      summary: List exercises for A2 grammar topics
+      parameters:
+        - name: grammarTopicId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of exercises
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Exercise"
+    post:
+      operationId: createA2Exercise
+      tags: [a2]
+      summary: Create an exercise for an A2 grammar topic
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExerciseInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exercise"
+
+  /a2/exercises/{id}:
+    patch:
+      operationId: updateA2Exercise
+      tags: [a2]
+      summary: Update an A2 exercise
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExerciseUpdate"
+      responses:
+        "200":
+          description: Updated exercise
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exercise"
+    delete:
+      operationId: deleteA2Exercise
+      tags: [a2]
+      summary: Delete an A2 exercise
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /a2/students:
+    get:
+      operationId: listA2Students
+      tags: [a2]
+      summary: List A2 students
+      responses:
+        "200":
+          description: List of A2 students
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Student"
+    post:
+      operationId: createA2Student
+      tags: [a2]
+      summary: Register an A2 student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+
+  /a2/students/summary:
+    get:
+      operationId: listA2StudentsSummary
+      tags: [a2]
+      summary: List A2 students with aggregated activity stats
+      responses:
+        "200":
+          description: Students with stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudentSummary"
+
+  /a2/students/lookup:
+    post:
+      operationId: lookupA2Student
+      tags: [a2]
+      summary: Find or create an A2 student by name and student number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentLookupInput"
+      responses:
+        "200":
+          description: Found or created student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+
+  /a2/students/{id}:
+    get:
+      operationId: getA2Student
+      tags: [a2]
+      summary: Get an A2 student
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+    patch:
+      operationId: updateA2Student
+      tags: [a2]
+      summary: Update an A2 student
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+
+  /a2/assignments:
+    get:
+      operationId: listA2Assignments
+      tags: [a2]
+      summary: List A2 assignments
+      parameters:
+        - name: published
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of A2 assignments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Assignment"
+    post:
+      operationId: createA2Assignment
+      tags: [a2]
+      summary: Create an A2 assignment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+
+  /a2/assignments/{id}:
+    get:
+      operationId: getA2Assignment
+      tags: [a2]
+      summary: Get an A2 assignment with exercises
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Assignment with exercises
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignmentDetail"
+    patch:
+      operationId: updateA2Assignment
+      tags: [a2]
+      summary: Update an A2 assignment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+    delete:
+      operationId: deleteA2Assignment
+      tags: [a2]
+      summary: Delete an A2 assignment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /a2/assignment-results:
+    get:
+      operationId: listA2AssignmentResults
+      tags: [a2]
+      summary: List A2 assignment results
+      parameters:
+        - name: studentId
+          in: query
+          schema:
+            type: integer
+        - name: assignmentId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of assignment results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AssignmentResult"
+    post:
+      operationId: submitA2AssignmentResult
+      tags: [a2]
+      summary: Submit an A2 assignment result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentResultInput"
+      responses:
+        "201":
+          description: Submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignmentResult"
+
+  /a2/quiz-results:
+    get:
+      operationId: listA2QuizResults
+      tags: [a2]
+      summary: List A2 quiz results
+      parameters:
+        - name: studentId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of A2 quiz results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuizResult"
+    post:
+      operationId: submitA2QuizResult
+      tags: [a2]
+      summary: Submit an A2 quiz result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuizResultInput"
+      responses:
+        "201":
+          description: Submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizResult"
+
+  /a2/writing/prompts:
+    get:
+      operationId: listA2WritingPrompts
+      tags: [a2]
+      summary: List A2 writing prompts
+      parameters:
+        - name: published
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of A2 writing prompts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WritingPrompt"
+    post:
+      operationId: createA2WritingPrompt
+      tags: [a2]
+      summary: Create an A2 writing prompt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WritingPromptInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WritingPrompt"
+
+  /a2/writing/prompts/{id}:
+    get:
+      operationId: getA2WritingPrompt
+      tags: [a2]
+      summary: Get an A2 writing prompt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Writing prompt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WritingPrompt"
+    patch:
+      operationId: updateA2WritingPrompt
+      tags: [a2]
+      summary: Update an A2 writing prompt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WritingPromptUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WritingPrompt"
+    delete:
+      operationId: deleteA2WritingPrompt
+      tags: [a2]
+      summary: Delete an A2 writing prompt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /a2/writing/submissions:
+    get:
+      operationId: listA2WritingSubmissions
+      tags: [a2]
+      summary: List A2 writing submissions
+      parameters:
+        - name: studentId
+          in: query
+          schema:
+            type: integer
+        - name: promptId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of A2 writing submissions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WritingSubmission"
+    post:
+      operationId: submitA2Writing
+      tags: [a2]
+      summary: Submit an A2 writing response
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WritingSubmissionInput"
+      responses:
+        "201":
+          description: Submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WritingSubmission"
+
+  /a2/writing/submissions/{id}:
+    patch:
+      operationId: gradeA2WritingSubmission
+      tags: [a2]
+      summary: Grade an A2 writing submission
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WritingSubmissionGrade"
+      responses:
+        "200":
+          description: Graded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WritingSubmission"
+
+  /a2/writing/submissions/{id}/ai-grade:
+    post:
+      operationId: aiGradeA2WritingSubmission
+      tags: [a2]
+      summary: Auto-grade an A2 writing submission using AI
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: AI graded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WritingSubmission"
+
+  /reading/passages:
+    get:
+      operationId: listReadingPassages
+      tags: [reading]
+      summary: List A1 reading passages
+      responses:
+        "200":
+          description: List of passages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReadingPassage"
+    post:
+      operationId: createReadingPassage
+      tags: [reading]
+      summary: Create a reading passage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReadingPassageInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadingPassage"
+
+  /reading/passages/{id}:
+    patch:
+      operationId: updateReadingPassage
+      tags: [reading]
+      summary: Update a reading passage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReadingPassageUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadingPassage"
+    delete:
+      operationId: deleteReadingPassage
+      tags: [reading]
+      summary: Delete a reading passage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /reading/passages/{passageId}/questions:
+    get:
+      operationId: listReadingQuestions
+      tags: [reading]
+      summary: List questions for a reading passage
+      parameters:
+        - name: passageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of questions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReadingQuestion"
+    post:
+      operationId: createReadingQuestion
+      tags: [reading]
+      summary: Create a question for a reading passage
+      parameters:
+        - name: passageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReadingQuestionInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadingQuestion"
+
+  /reading/questions/{id}:
+    delete:
+      operationId: deleteReadingQuestion
+      tags: [reading]
+      summary: Delete a reading question
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /listening/exercises:
+    get:
+      operationId: listListeningExercises
+      tags: [listening]
+      summary: List A1 listening exercises
+      responses:
+        "200":
+          description: List of exercises
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ListeningExercise"
+    post:
+      operationId: createListeningExercise
+      tags: [listening]
+      summary: Create a listening exercise
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ListeningExerciseInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListeningExercise"
+
+  /listening/exercises/{id}:
+    patch:
+      operationId: updateListeningExercise
+      tags: [listening]
+      summary: Update a listening exercise
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ListeningExerciseUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListeningExercise"
+    delete:
+      operationId: deleteListeningExercise
+      tags: [listening]
+      summary: Delete a listening exercise
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /a2/reading/passages:
+    get:
+      operationId: listA2ReadingPassages
+      tags: [a2]
+      summary: List A2 reading passages
+      responses:
+        "200":
+          description: List of passages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReadingPassage"
+    post:
+      operationId: createA2ReadingPassage
+      tags: [a2]
+      summary: Create a reading passage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReadingPassageInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadingPassage"
+
+  /a2/reading/passages/{id}:
+    patch:
+      operationId: updateA2ReadingPassage
+      tags: [a2]
+      summary: Update a reading passage (e.g. publish)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReadingPassageUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadingPassage"
+    delete:
+      operationId: deleteA2ReadingPassage
+      tags: [a2]
+      summary: Delete a reading passage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /a2/reading/passages/{passageId}/questions:
+    get:
+      operationId: listA2ReadingQuestions
+      tags: [a2]
+      summary: List questions for a reading passage
+      parameters:
+        - name: passageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of questions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReadingQuestion"
+    post:
+      operationId: createA2ReadingQuestion
+      tags: [a2]
+      summary: Create a question for a reading passage
+      parameters:
+        - name: passageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReadingQuestionInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadingQuestion"
+
+  /a2/reading/questions/{id}:
+    delete:
+      operationId: deleteA2ReadingQuestion
+      tags: [a2]
+      summary: Delete a reading question
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /a2/vocabulary/stages/progress:
+    get:
+      operationId: getA2VocabStageProgress
+      tags: [a2]
+      summary: Get vocabulary stage progress for a student
+      parameters:
+        - name: studentId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Stage progress list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VocabStageProgress"
+
+  /a2/vocabulary/stages/{stageNumber}/complete:
+    post:
+      operationId: completeA2VocabStage
+      tags: [a2]
+      summary: Record vocabulary stage test result
+      parameters:
+        - name: stageNumber
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VocabStageCompleteInput"
+      responses:
+        "200":
+          description: Updated stage progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VocabStageProgress"
+
+  /a2/speaking/tasks:
+    get:
+      operationId: listSpeakingTasks
+      tags: [speaking]
+      summary: List speaking tasks
+      parameters:
+        - name: published
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of speaking tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SpeakingTask"
+    post:
+      operationId: createSpeakingTask
+      tags: [speaking]
+      summary: Create a speaking task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpeakingTaskInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpeakingTask"
+
+  /a2/speaking/tasks/{id}:
+    get:
+      operationId: getSpeakingTask
+      tags: [speaking]
+      summary: Get a speaking task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Speaking task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpeakingTask"
+    patch:
+      operationId: updateSpeakingTask
+      tags: [speaking]
+      summary: Update a speaking task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpeakingTaskUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpeakingTask"
+    delete:
+      operationId: deleteSpeakingTask
+      tags: [speaking]
+      summary: Delete a speaking task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /a2/speaking/submissions:
+    get:
+      operationId: listSpeakingSubmissions
+      tags: [speaking]
+      summary: List speaking submissions
+      parameters:
+        - name: studentId
+          in: query
+          schema:
+            type: integer
+        - name: taskId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of speaking submissions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SpeakingSubmission"
+    post:
+      operationId: submitSpeakingResponse
+      tags: [speaking]
+      summary: Submit a speaking response
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpeakingSubmissionInput"
+      responses:
+        "201":
+          description: Submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpeakingSubmission"
+
+  /a2/speaking/submissions/{id}:
+    patch:
+      operationId: gradeSpeakingSubmission
+      tags: [speaking]
+      summary: Grade a speaking submission
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpeakingSubmissionGrade"
+      responses:
+        "200":
+          description: Graded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpeakingSubmission"
+
+  /a2/stats/class:
+    get:
+      operationId: getA2ClassStats
+      tags: [a2]
+      summary: Get A2 class-wide statistics
+      responses:
+        "200":
+          description: A2 class statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/A2ClassStats"
+
+  /a2/stats/students/{id}:
+    get:
+      operationId: getA2StudentStats
+      tags: [a2]
+      summary: Get individual A2 student statistics
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: A2 student statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/A2StudentStats"
+
+  /a2/grade-book:
+    get:
+      operationId: getA2GradeBook
+      tags: [a2]
+      summary: Get the A2 gradebook
+      responses:
+        "200":
+          description: A2 gradebook
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/A2GradeBook"
+
+components:
+  schemas:
+    ClassCodeInput:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+      required:
+        - code
+
+    ClassCodeUpdateInput:
+      type: object
+      properties:
+        newCode:
+          type: string
+          minLength: 4
+      required:
+        - newCode
+
+    AuthResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
+
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    CurriculumUnit:
+      type: object
+      properties:
+        id:
+          type: integer
+        unitNumber:
+          type: integer
+        title:
+          type: string
+        theme:
+          type: string
+        period:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+        categories:
+          type: array
+          items:
+            type: string
+        grammarKeywords:
+          type: array
+          items:
+            type: string
+        milestone:
+          type: ["string", "null"]
+        semester:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - unitNumber
+        - title
+        - theme
+        - period
+        - startDate
+        - endDate
+        - categories
+        - grammarKeywords
+        - semester
+        - createdAt
+        - updatedAt
+
+    CurriculumUnitInput:
+      type: object
+      properties:
+        unitNumber:
+          type: integer
+        title:
+          type: string
+        theme:
+          type: string
+        period:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+        categories:
+          type: array
+          items:
+            type: string
+        grammarKeywords:
+          type: array
+          items:
+            type: string
+        milestone:
+          type: ["string", "null"]
+        semester:
+          type: integer
+      required:
+        - unitNumber
+        - title
+        - theme
+        - period
+        - startDate
+        - endDate
+        - categories
+        - grammarKeywords
+        - semester
+
+    CurriculumUnitUpdate:
+      type: object
+      properties:
+        unitNumber:
+          type: integer
+        title:
+          type: string
+        theme:
+          type: string
+        period:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+        categories:
+          type: array
+          items:
+            type: string
+        grammarKeywords:
+          type: array
+          items:
+            type: string
+        milestone:
+          type: ["string", "null"]
+        semester:
+          type: integer
+
+    Word:
+      type: object
+      properties:
+        id:
+          type: integer
+        spanish:
+          type: string
+        english:
+          type: string
+        category:
+          type: string
+        difficulty:
+          type: string
+        exampleSentence:
+          type: ["string", "null"]
+        exampleTranslation:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - spanish
+        - english
+        - category
+        - difficulty
+        - createdAt
+
+    WordInput:
+      type: object
+      properties:
+        spanish:
+          type: string
+          minLength: 1
+        english:
+          type: string
+          minLength: 1
+        category:
+          type: string
+          minLength: 1
+        difficulty:
+          type: string
+        exampleSentence:
+          type: string
+        exampleTranslation:
+          type: string
+        notes:
+          type: string
+      required:
+        - spanish
+        - english
+        - category
+        - difficulty
+
+    WordUpdate:
+      type: object
+      properties:
+        spanish:
+          type: string
+        english:
+          type: string
+        category:
+          type: string
+        difficulty:
+          type: string
+        exampleSentence:
+          type: string
+        exampleTranslation:
+          type: string
+        notes:
+          type: string
+
+    GrammarTopic:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        explanation:
+          type: string
+        level:
+          type: string
+        examples:
+          type: array
+          items:
+            type: string
+        order:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - explanation
+        - level
+        - examples
+        - order
+        - createdAt
+
+    GrammarTopicInput:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        explanation:
+          type: string
+          minLength: 1
+        level:
+          type: string
+        examples:
+          type: array
+          items:
+            type: string
+        order:
+          type: integer
+      required:
+        - title
+        - explanation
+        - level
+        - examples
+        - order
+
+    GrammarTopicUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        explanation:
+          type: string
+        level:
+          type: string
+        examples:
+          type: array
+          items:
+            type: string
+        order:
+          type: integer
+
+    Exercise:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        question:
+          type: string
+        options:
+          type: ["array", "null"]
+          items:
+            type: string
+        correctAnswer:
+          type: string
+        wordId:
+          type: ["integer", "null"]
+        grammarTopicId:
+          type: ["integer", "null"]
+        explanation:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - type
+        - question
+        - correctAnswer
+        - createdAt
+
+    ExerciseInput:
+      type: object
+      properties:
+        type:
+          type: string
+        question:
+          type: string
+          minLength: 1
+        options:
+          type: array
+          items:
+            type: string
+        correctAnswer:
+          type: string
+          minLength: 1
+        wordId:
+          type: integer
+        grammarTopicId:
+          type: integer
+        explanation:
+          type: string
+      required:
+        - type
+        - question
+        - correctAnswer
+
+    ExerciseUpdate:
+      type: object
+      properties:
+        type:
+          type: string
+        question:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctAnswer:
+          type: string
+        explanation:
+          type: string
+
+    Student:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        studentNumber:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        lastLoginAt:
+          type: ["string", "null"]
+        deletedAt:
+          type: ["string", "null"]
+      required:
+        - id
+        - name
+        - createdAt
+
+    StudentDuplicateGroup:
+      type: object
+      properties:
+        studentNumber:
+          type: string
+        students:
+          type: array
+          items:
+            $ref: "#/components/schemas/Student"
+      required:
+        - studentNumber
+        - students
+
+    MergeStudentInput:
+      type: object
+      properties:
+        targetId:
+          type: integer
+          description: ID of the student account to keep (source data will be merged into this account)
+      required:
+        - targetId
+
+    StudentInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        studentNumber:
+          type: string
+        email:
+          type: string
+      required:
+        - name
+
+    StudentUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        studentNumber:
+          type: string
+        email:
+          type: string
+
+    StudentSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        studentNumber:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        assignmentsCompleted:
+          type: integer
+        writingSubmissions:
+          type: integer
+        quizResults:
+          type: integer
+        averageQuizScore:
+          type: number
+        vocabStagesCompleted:
+          type: integer
+        lastLoginAt:
+          type: ["string", "null"]
+      required:
+        - id
+        - name
+        - createdAt
+        - assignmentsCompleted
+        - writingSubmissions
+        - quizResults
+        - averageQuizScore
+        - vocabStagesCompleted
+
+    StudentLookupInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        studentNumber:
+          type: string
+          minLength: 1
+      required:
+        - name
+        - studentNumber
+
+    Progress:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        wordId:
+          type: ["integer", "null"]
+        correct:
+          type: boolean
+        reviewedAt:
+          type: string
+      required:
+        - id
+        - studentId
+        - correct
+        - reviewedAt
+
+    ProgressInput:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        wordId:
+          type: integer
+        correct:
+          type: boolean
+      required:
+        - studentId
+        - wordId
+        - correct
+
+    QuizAnswerDetail:
+      type: object
+      properties:
+        exerciseId:
+          type: integer
+        question:
+          type: string
+        selectedAnswer:
+          type: string
+        correctAnswer:
+          type: string
+        isCorrect:
+          type: boolean
+      required:
+        - exerciseId
+        - question
+        - selectedAnswer
+        - correctAnswer
+        - isCorrect
+
+    QuizResult:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        score:
+          type: integer
+        total:
+          type: integer
+        quizType:
+          type: string
+        completedAt:
+          type: string
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizAnswerDetail"
+          nullable: true
+      required:
+        - id
+        - studentId
+        - score
+        - total
+        - quizType
+        - completedAt
+
+    QuizResultDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        score:
+          type: integer
+        total:
+          type: integer
+        quizType:
+          type: string
+        completedAt:
+          type: string
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizAnswerDetail"
+      required:
+        - id
+        - studentId
+        - score
+        - total
+        - quizType
+        - completedAt
+        - answers
+
+    QuizResultInput:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        score:
+          type: integer
+        total:
+          type: integer
+        quizType:
+          type: string
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizAnswerDetail"
+      required:
+        - studentId
+        - score
+        - total
+        - quizType
+
+    ClassStats:
+      type: object
+      properties:
+        totalStudents:
+          type: integer
+        averageScore:
+          type: number
+        totalQuizzesTaken:
+          type: integer
+        topStudents:
+          type: array
+          items:
+            $ref: "#/components/schemas/StudentRanking"
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityItem"
+      required:
+        - totalStudents
+        - averageScore
+        - totalQuizzesTaken
+        - topStudents
+        - recentActivity
+
+    StudentRanking:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        name:
+          type: string
+        averageScore:
+          type: number
+        quizzesTaken:
+          type: integer
+      required:
+        - studentId
+        - name
+        - averageScore
+        - quizzesTaken
+
+    ActivityItem:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        studentName:
+          type: string
+        quizType:
+          type: string
+        score:
+          type: integer
+        total:
+          type: integer
+        completedAt:
+          type: string
+      required:
+        - studentId
+        - studentName
+        - quizType
+        - score
+        - total
+        - completedAt
+
+    VocabularyStats:
+      type: object
+      properties:
+        totalWords:
+          type: integer
+        byCategory:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryCount"
+        byDifficulty:
+          type: array
+          items:
+            $ref: "#/components/schemas/DifficultyCount"
+        totalExercises:
+          type: integer
+      required:
+        - totalWords
+        - byCategory
+        - byDifficulty
+        - totalExercises
+
+    CategoryCount:
+      type: object
+      properties:
+        category:
+          type: string
+        count:
+          type: integer
+      required:
+        - category
+        - count
+
+    DifficultyCount:
+      type: object
+      properties:
+        difficulty:
+          type: string
+        count:
+          type: integer
+      required:
+        - difficulty
+        - count
+
+    StudentStats:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        name:
+          type: string
+        totalQuizzesTaken:
+          type: integer
+        averageScore:
+          type: number
+        wordsReviewed:
+          type: integer
+        correctRate:
+          type: number
+        recentQuizResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizResult"
+      required:
+        - studentId
+        - name
+        - totalQuizzesTaken
+        - averageScore
+        - wordsReviewed
+        - correctRate
+        - recentQuizResults
+
+    Assignment:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        grammarTopicId:
+          type: ["integer", "null"]
+        writingPromptId:
+          type: ["integer", "null"]
+        weekNumber:
+          type: integer
+        dueDate:
+          type: string
+        isPublished:
+          type: boolean
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - weekNumber
+        - dueDate
+        - isPublished
+        - createdAt
+
+    AssignmentDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        grammarTopicId:
+          type: ["integer", "null"]
+        writingPromptId:
+          type: ["integer", "null"]
+        weekNumber:
+          type: integer
+        dueDate:
+          type: string
+        isPublished:
+          type: boolean
+        createdAt:
+          type: string
+        exercises:
+          type: array
+          items:
+            $ref: "#/components/schemas/Exercise"
+        writingPrompt:
+          oneOf:
+            - $ref: "#/components/schemas/WritingPrompt"
+            - type: "null"
+      required:
+        - id
+        - title
+        - weekNumber
+        - dueDate
+        - isPublished
+        - createdAt
+        - exercises
+
+    AssignmentInput:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        grammarTopicId:
+          type: integer
+        writingPromptId:
+          type: integer
+        weekNumber:
+          type: integer
+        dueDate:
+          type: string
+        isPublished:
+          type: boolean
+      required:
+        - title
+        - weekNumber
+        - dueDate
+
+    AssignmentUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        grammarTopicId:
+          type: integer
+        writingPromptId:
+          type: integer
+        weekNumber:
+          type: integer
+        dueDate:
+          type: string
+        isPublished:
+          type: boolean
+
+    AssignmentResult:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        assignmentId:
+          type: integer
+        score:
+          type: integer
+        total:
+          type: integer
+        completedAt:
+          type: string
+      required:
+        - id
+        - studentId
+        - assignmentId
+        - score
+        - total
+        - completedAt
+
+    AssignmentResultInput:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        assignmentId:
+          type: integer
+        score:
+          type: integer
+        total:
+          type: integer
+      required:
+        - studentId
+        - assignmentId
+        - score
+        - total
+
+    GradeBookEntry:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        studentName:
+          type: string
+        studentNumber:
+          type: ["string", "null"]
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              assignmentId:
+                type: integer
+              score:
+                type: integer
+              total:
+                type: integer
+              completedAt:
+                type: string
+            required:
+              - assignmentId
+              - score
+              - total
+              - completedAt
+      required:
+        - studentId
+        - studentName
+        - results
+
+    GradeBook:
+      type: object
+      properties:
+        assignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Assignment"
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/GradeBookEntry"
+      required:
+        - assignments
+        - entries
+
+    WritingPrompt:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        promptText:
+          type: string
+        level:
+          type: string
+        topic:
+          type: ["string", "null"]
+        wordCountMin:
+          type: ["integer", "null"]
+        wordCountMax:
+          type: ["integer", "null"]
+        modelAnswer:
+          type: ["string", "null"]
+        isPublished:
+          type: boolean
+        order:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - promptText
+        - level
+        - isPublished
+        - order
+        - createdAt
+
+    WritingPromptInput:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        promptText:
+          type: string
+          minLength: 1
+        level:
+          type: string
+          default: "A1"
+        topic:
+          type: string
+        wordCountMin:
+          type: integer
+        wordCountMax:
+          type: integer
+        modelAnswer:
+          type: string
+        isPublished:
+          type: boolean
+          default: false
+        order:
+          type: integer
+          default: 0
+      required:
+        - title
+        - promptText
+
+    WritingPromptUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        promptText:
+          type: string
+        level:
+          type: string
+        topic:
+          type: string
+        wordCountMin:
+          type: integer
+        wordCountMax:
+          type: integer
+        modelAnswer:
+          type: string
+        isPublished:
+          type: boolean
+        order:
+          type: integer
+
+    WritingSubmission:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        promptId:
+          type: integer
+        content:
+          type: string
+        wordCount:
+          type: integer
+        aiScore:
+          type: ["integer", "null"]
+        aiFeedback:
+          type: ["string", "null"]
+        score:
+          type: ["integer", "null"]
+        feedback:
+          type: ["string", "null"]
+        teacherReviewed:
+          type: boolean
+        submittedAt:
+          type: string
+      required:
+        - id
+        - studentId
+        - promptId
+        - content
+        - wordCount
+        - teacherReviewed
+        - submittedAt
+
+    WritingSubmissionInput:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        promptId:
+          type: integer
+        content:
+          type: string
+          minLength: 1
+      required:
+        - studentId
+        - promptId
+        - content
+
+    WritingSubmissionGrade:
+      type: object
+      properties:
+        score:
+          type: integer
+          minimum: 0
+          maximum: 10
+        feedback:
+          type: string
+
+    TtsInput:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 500
+        voice:
+          type: string
+          enum: [alloy, echo, fable, onyx, nova, shimmer]
+          default: nova
+      required:
+        - text
+
+    TtsError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    ReadingPassage:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        passageType:
+          type: string
+        body:
+          type: string
+        wordCount:
+          type: integer
+        level:
+          type: string
+        order:
+          type: integer
+        isPublished:
+          type: boolean
+        createdAt:
+          type: string
+      required: [id, title, passageType, body, wordCount, level, order, isPublished, createdAt]
+
+    ReadingPassageInput:
+      type: object
+      properties:
+        title:
+          type: string
+        passageType:
+          type: string
+        body:
+          type: string
+        wordCount:
+          type: integer
+        level:
+          type: string
+        order:
+          type: integer
+        isPublished:
+          type: boolean
+      required: [title, passageType, body, wordCount]
+
+    ReadingPassageUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        passageType:
+          type: string
+        body:
+          type: string
+        wordCount:
+          type: integer
+        order:
+          type: integer
+        isPublished:
+          type: boolean
+
+    ReadingQuestion:
+      type: object
+      properties:
+        id:
+          type: integer
+        passageId:
+          type: integer
+        question:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctAnswer:
+          type: string
+        explanation:
+          type: string
+          nullable: true
+        order:
+          type: integer
+        createdAt:
+          type: string
+      required: [id, passageId, question, options, correctAnswer, order, createdAt]
+
+    ReadingQuestionInput:
+      type: object
+      properties:
+        question:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctAnswer:
+          type: string
+        explanation:
+          type: string
+        order:
+          type: integer
+      required: [question, options, correctAnswer]
+
+    ListeningQuestion:
+      type: object
+      properties:
+        question:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctAnswer:
+          type: string
+        explanation:
+          type: string
+          nullable: true
+      required: [question, options, correctAnswer]
+
+    ListeningExercise:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        scriptText:
+          type: string
+        exerciseType:
+          type: string
+        level:
+          type: string
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ListeningQuestion"
+        isPublished:
+          type: boolean
+        order:
+          type: integer
+        difficulty:
+          type: integer
+        createdAt:
+          type: string
+      required: [id, title, scriptText, exerciseType, level, questions, isPublished, order, difficulty, createdAt]
+
+    ListeningExerciseInput:
+      type: object
+      properties:
+        title:
+          type: string
+        scriptText:
+          type: string
+        exerciseType:
+          type: string
+        level:
+          type: string
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ListeningQuestion"
+        isPublished:
+          type: boolean
+        order:
+          type: integer
+        difficulty:
+          type: integer
+      required: [title, scriptText]
+
+    ListeningExerciseUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        scriptText:
+          type: string
+        exerciseType:
+          type: string
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ListeningQuestion"
+        isPublished:
+          type: boolean
+        order:
+          type: integer
+        difficulty:
+          type: integer
+
+    SpeakingTask:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        taskType:
+          type: string
+        description:
+          type: string
+        promptText:
+          type: string
+        imageDescription:
+          type: ["string", "null"]
+        timeLimit:
+          type: integer
+        level:
+          type: string
+        modelAnswer:
+          type: ["string", "null"]
+        tips:
+          type: array
+          items:
+            type: string
+        isPublished:
+          type: boolean
+        order:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - taskType
+        - description
+        - promptText
+        - timeLimit
+        - level
+        - tips
+        - isPublished
+        - order
+        - createdAt
+
+    SpeakingTaskInput:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        taskType:
+          type: string
+          default: monologue
+        description:
+          type: string
+          minLength: 1
+        promptText:
+          type: string
+          minLength: 1
+        imageDescription:
+          type: string
+        timeLimit:
+          type: integer
+          default: 120
+        level:
+          type: string
+          default: A2
+        modelAnswer:
+          type: string
+        tips:
+          type: array
+          items:
+            type: string
+        isPublished:
+          type: boolean
+          default: false
+        order:
+          type: integer
+          default: 0
+      required:
+        - title
+        - description
+        - promptText
+
+    SpeakingTaskUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        taskType:
+          type: string
+        description:
+          type: string
+        promptText:
+          type: string
+        imageDescription:
+          type: string
+        timeLimit:
+          type: integer
+        level:
+          type: string
+        modelAnswer:
+          type: string
+        tips:
+          type: array
+          items:
+            type: string
+        isPublished:
+          type: boolean
+        order:
+          type: integer
+
+    SpeakingSubmission:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        taskId:
+          type: integer
+        responseText:
+          type: string
+        score:
+          type: ["integer", "null"]
+        feedback:
+          type: ["string", "null"]
+        submittedAt:
+          type: string
+      required:
+        - id
+        - studentId
+        - taskId
+        - responseText
+        - submittedAt
+
+    SpeakingSubmissionInput:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        taskId:
+          type: integer
+        responseText:
+          type: string
+          minLength: 1
+      required:
+        - studentId
+        - taskId
+        - responseText
+
+    SpeakingSubmissionGrade:
+      type: object
+      properties:
+        score:
+          type: integer
+          minimum: 0
+          maximum: 25
+        feedback:
+          type: string
+
+    A2ClassStats:
+      type: object
+      properties:
+        totalStudents:
+          type: integer
+        averageWritingScore:
+          type: number
+        averageSpeakingScore:
+          type: number
+        totalWritingSubmissions:
+          type: integer
+        totalSpeakingSubmissions:
+          type: integer
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/A2ActivityItem"
+      required:
+        - totalStudents
+        - averageWritingScore
+        - averageSpeakingScore
+        - totalWritingSubmissions
+        - totalSpeakingSubmissions
+        - recentActivity
+
+    A2ActivityItem:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        studentName:
+          type: string
+        activityType:
+          type: string
+        detail:
+          type: string
+        score:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+      required:
+        - studentId
+        - studentName
+        - activityType
+        - detail
+        - createdAt
+
+    A2StudentStats:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        name:
+          type: string
+        writingSubmissions:
+          type: integer
+        averageWritingScore:
+          type: number
+        speakingSubmissions:
+          type: integer
+        averageSpeakingScore:
+          type: number
+        assignmentsCompleted:
+          type: integer
+        quizResults:
+          type: integer
+        averageQuizScore:
+          type: number
+        vocabStagesCompleted:
+          type: integer
+      required:
+        - studentId
+        - name
+        - writingSubmissions
+        - averageWritingScore
+        - speakingSubmissions
+        - averageSpeakingScore
+        - assignmentsCompleted
+        - quizResults
+        - averageQuizScore
+        - vocabStagesCompleted
+
+    VocabStageProgress:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        stageNumber:
+          type: integer
+        completed:
+          type: boolean
+        bestScore:
+          type: integer
+          nullable: true
+        pointsEarned:
+          type: integer
+        attempts:
+          type: integer
+        completedAt:
+          type: string
+          nullable: true
+      required:
+        - id
+        - studentId
+        - stageNumber
+        - completed
+        - pointsEarned
+        - attempts
+
+    VocabStageCompleteInput:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        score:
+          type: integer
+        totalQuestions:
+          type: integer
+      required:
+        - studentId
+        - score
+        - totalQuestions
+
+    WordGroupProgress:
+      type: object
+      properties:
+        masteredWordIds:
+          type: array
+          items:
+            type: integer
+        submittedGroups:
+          type: array
+          items:
+            type: integer
+      required:
+        - masteredWordIds
+        - submittedGroups
+
+    WordGroupSubmitInput:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        groupNumber:
+          type: integer
+      required:
+        - studentId
+        - groupNumber
+
+    WordGroupSubmission:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        groupNumber:
+          type: integer
+        submittedAt:
+          type: string
+      required:
+        - id
+        - studentId
+        - groupNumber
+        - submittedAt
+
+    A2WordGroupProgress:
+      type: object
+      properties:
+        masteredWordIds:
+          type: array
+          items:
+            type: integer
+        submittedGroups:
+          type: array
+          items:
+            type: integer
+      required:
+        - masteredWordIds
+        - submittedGroups
+
+    A2WordGroupSubmitInput:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        groupNumber:
+          type: integer
+      required:
+        - studentId
+        - groupNumber
+
+    A2WordGroupSubmission:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        groupNumber:
+          type: integer
+        submittedAt:
+          type: string
+      required:
+        - id
+        - studentId
+        - groupNumber
+        - submittedAt
+
+    WordTestProgress:
+      type: object
+      properties:
+        masteredWordIds:
+          type: array
+          items:
+            type: integer
+        totalWords:
+          type: integer
+        score:
+          type: number
+        submitted:
+          type: boolean
+        submittedAt:
+          type: string
+          nullable: true
+      required:
+        - masteredWordIds
+        - totalWords
+        - score
+        - submitted
+
+    WordTestMasterInput:
+      type: object
+      properties:
+        studentId:
+          type: integer
+      required:
+        - studentId
+
+    WordTestSubmitInput:
+      type: object
+      properties:
+        studentId:
+          type: integer
+      required:
+        - studentId
+
+    WordTestSubmission:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        score:
+          type: integer
+        totalWords:
+          type: integer
+        submittedAt:
+          type: string
+      required:
+        - id
+        - studentId
+        - score
+        - totalWords
+        - submittedAt
+
+    A2GradeBook:
+      type: object
+      properties:
+        assignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Assignment"
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/GradeBookEntry"
+      required:
+        - assignments
+        - entries
